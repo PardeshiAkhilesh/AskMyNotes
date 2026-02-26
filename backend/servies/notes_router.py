@@ -82,3 +82,19 @@ async def upload_three_subjects(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No valid subject+file pairs provided")
 
     return UploadNotesResponse(message="Notes uploaded successfully", notes=[NoteResponse.from_orm(n) for n in created_notes])
+
+
+@router.get("/me", response_model=list[NoteResponse])
+def get_my_notes(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    """Return all notes uploaded by the current user."""
+    notes = db.query(Note).filter(Note.user_id == current_user.id).order_by(Note.uploaded_at.desc()).all()
+    return [
+        NoteResponse(
+            id=n.id,
+            user_id=n.user_id,
+            subject=n.subject,
+            filename=n.filename,
+            uploaded_at=n.uploaded_at,
+        )
+        for n in notes
+    ]
